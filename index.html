@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Div A Disease Detectives: Body Systems & Conditions</title>
+    <style>
+        :root {
+            --primary: #8e44ad;
+            --secondary: #9b59b6;
+            --accent: #e67e22;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --bg-color: #fdfbfb;
+            --text-color: #2c3e50;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            background-image: radial-gradient(circle at top right, #f3e5f5, transparent 400px);
+        }
+
+        #score-board {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 10px 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: var(--primary);
+            z-index: 1000;
+            border: 2px solid var(--primary);
+        }
+
+        .container {
+            background: white;
+            width: 100%;
+            max-width: 750px;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(142, 68, 173, 0.1);
+            position: relative;
+        }
+
+        h1 { margin-top: 0; color: var(--primary); font-size: 2rem; }
+        .progress { color: #7f8c8d; margin-bottom: 25px; font-weight: bold; font-size: 1rem; }
+        #question-text { font-size: 1.3rem; line-height: 1.6; margin-bottom: 30px; font-weight: bold; }
+        
+        .options-grid { display: flex; flex-direction: column; gap: 12px; }
+        
+        button.option-btn {
+            background: white;
+            border: 2px solid #dcdde1;
+            color: var(--text-color);
+            padding: 16px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s;
+            font-weight: bold;
+            font-family: inherit;
+        }
+
+        button.option-btn:hover:not(:disabled) {
+            border-color: var(--secondary);
+            background-color: #f5eef8;
+            transform: translateY(-2px);
+        }
+
+        button.option-btn.correct { background-color: #eafaf1 !important; border-color: var(--success) !important; color: #1d8348 !important; }
+        button.option-btn.wrong { background-color: #fdedec !important; border-color: var(--danger) !important; color: #943126 !important; }
+        button.option-btn:disabled { cursor: not-allowed; opacity: 0.8; transform: none; }
+
+        #feedback-area {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+            line-height: 1.5;
+            font-size: 1.1rem;
+        }
+
+        #feedback-area.show-correct { display: block; background-color: #eafaf1; border-left: 6px solid var(--success); color: #1d8348; }
+        #feedback-area.show-wrong { display: block; background-color: #fdedec; border-left: 6px solid var(--danger); color: #943126; }
+        .feedback-title { font-weight: bold; margin-bottom: 8px; font-size: 1.2rem; }
+
+        .controls { margin-top: 35px; display: flex; justify-content: space-between; align-items: center; }
+        
+        #next-btn {
+            background: var(--accent); color: white; border: none; padding: 14px 28px;
+            border-radius: 10px; font-size: 1.1rem; cursor: pointer; display: none; font-weight: bold;
+            font-family: inherit;
+        }
+        #next-btn:hover { background: #d35400; }
+
+        #end-btn { background: transparent; border: none; color: #95a5a6; text-decoration: underline; cursor: pointer; font-size: 1rem; font-family: inherit; }
+        #end-btn:hover { color: var(--text-color); }
+
+        .hidden { display: none !important; }
+        .result-score { font-size: 4.5rem; color: var(--primary); font-weight: bold; margin: 20px 0; }
+        #restart-btn { background: var(--success); color: white; border: none; padding: 16px 35px; border-radius: 12px; font-size: 1.2rem; font-weight: bold; cursor: pointer; margin-top: 20px; font-family: inherit; }
+    </style>
+</head>
+<body>
+
+    <div id="score-board">Score: <span id="current-score">0</span> / 20</div>
+
+    <div class="container" id="quiz-container">
+        <h1>🩺 Div A Disease Detectives</h1>
+        <div class="progress" id="progress-text">Question 1 of 20</div>
+        <div id="question-text">Loading question...</div>
+        <div id="options-container" class="options-grid"></div>
+        <div id="feedback-area">
+            <div class="feedback-title" id="feedback-title"></div>
+            <div id="feedback-text"></div>
+        </div>
+        <div class="controls">
+            <button id="end-btn" onclick="endTest()">Stop Test & View Score</button>
+            <button id="next-btn" onclick="loadNextQuestion()">Next Question &rarr;</button>
+        </div>
+    </div>
+
+    <div class="container hidden" id="result-container" style="text-align: center;">
+        <h1>Test Complete! 🎉</h1>
+        <p style="font-size: 1.3rem; color: #7f8c8d;">Here is your final score:</p>
+        <div class="result-score" id="final-score-display">0 / 20</div>
+        <div id="final-message" style="font-size: 1.2rem; margin-bottom: 30px;"></div>
+        <button id="restart-btn" onclick="location.reload()">Play Again!</button>
+    </div>
+
+<script>
+    const quizData = [
+        {
+            q: "🦴 Which skeletal condition involves the inflammation of joints, causing pain, stiffness, and swelling?",
+            options: ["Arthritis", "Osteoporosis", "Scoliosis", "Tendonitis"],
+            a: 0,
+            exp: "Arthritis is the inflammation of the joints, which causes pain, stiffness, and swelling."
+        },
+        {
+            q: "🦴 What condition causes bones to lose density, making them weak and brittle?",
+            options: ["Leukemia", "Osteoporosis", "Atrophy", "Arthritis"],
+            a: 1,
+            exp: "Osteoporosis is a condition where bones lose density, becoming very weak and brittle."
+        },
+        {
+            q: "🦴 If a student has an abnormal sideways curvature of the spine, they have:",
+            options: ["Scoliosis", "Muscular Dystrophy", "Multiple Sclerosis", "Melanoma"],
+            a: 0,
+            exp: "Scoliosis is an abnormal sideways curvature of the spine."
+        },
+        {
+            q: "🦴 Which type of cancer affects the body's blood-forming tissues, including the bone marrow?",
+            options: ["Melanoma", "Leukemia", "Cataracts", "Glaucoma"],
+            a: 1,
+            exp: "Leukemia is cancer of the body's blood-forming tissues, including the bone marrow."
+        },
+        {
+            q: "💪 What group of genetic diseases causes progressive weakness and a loss of muscle mass over time?",
+            options: ["Muscular Dystrophy", "Atrophy", "Epilepsy", "Tendonitis"],
+            a: 0,
+            exp: "Muscular Dystrophy is a group of genetic diseases that cause progressive weakness and loss of muscle mass over time."
+        },
+        {
+            q: "💪 Inflammation or irritation of the thick cords that attach muscle to bone, often from repetitive use, is called:",
+            options: ["Arthritis", "Eczema", "Tendonitis", "Atrophy"],
+            a: 2,
+            exp: "Tendonitis is the inflammation or irritation of a tendon, often caused by repetitive impact or overuse."
+        },
+        {
+            q: "💪 When a muscle wastes away or decreases in size because it is not being physically used, this is known as:",
+            options: ["Atrophy", "Muscular Dystrophy", "Osteoporosis", "Psoriasis"],
+            a: 0,
+            exp: "Atrophy is the wasting away or decrease in size of muscle tissue, usually due to a lack of physical use."
+        },
+        {
+            q: "🧠 Which progressive condition of the nervous system destroys memory and other important mental functions?",
+            options: ["Alzheimer’s Disease", "Epilepsy", "Multiple Sclerosis", "Cataracts"],
+            a: 0,
+            exp: "Alzheimer’s Disease is a progressive condition that destroys memory and other important mental functions."
+        },
+        {
+            q: "🧠 A nervous system disorder where brain activity becomes abnormal, causing seizures, is called:",
+            options: ["Epilepsy", "Alzheimer’s Disease", "Muscular Dystrophy", "Leukemia"],
+            a: 0,
+            exp: "Epilepsy is a central nervous system disorder in which brain activity becomes abnormal, causing seizures."
+        },
+        {
+            q: "🧠 In which disease does the immune system attack the myelin sheath (the protective covering of nerves)?",
+            options: ["Multiple Sclerosis (MS)", "Eczema", "Psoriasis", "Type 1 Diabetes"],
+            a: 0,
+            exp: "Multiple Sclerosis (MS) is a disease where the immune system attacks the myelin sheath, disrupting communication between the brain and body."
+        },
+        {
+            q: "👁️ A clouding of the eye's naturally clear lens, leading to blurry vision, is known as:",
+            options: ["Glaucoma", "Cataracts", "Color Blindness", "Otitis Media"],
+            a: 1,
+            exp: "Cataracts are a clouding of the eye's naturally clear lens, leading to blurry vision."
+        },
+        {
+            q: "👁️ Which eye condition damages the optic nerve and is often linked to abnormally high pressure in the eye?",
+            options: ["Cataracts", "Glaucoma", "Melanoma", "Otitis Media"],
+            a: 1,
+            exp: "Glaucoma is a group of eye conditions that damage the optic nerve, often linked to abnormally high pressure in the eye."
+        },
+        {
+            q: "👁️ If someone has a reduced ability to distinguish between certain colors, most commonly red and green, they have:",
+            options: ["Color Blindness", "Cataracts", "Glaucoma", "Otitis Media"],
+            a: 0,
+            exp: "Color Blindness is a reduced ability to distinguish between certain colors (most commonly affecting red and green)."
+        },
+        {
+            q: "👁️ What is the medical term for an infection of the air-filled space behind the eardrum (a middle ear infection)?",
+            options: ["Otitis Media", "Tendonitis", "Arthritis", "Melanoma"],
+            a: 0,
+            exp: "Otitis Media is an infection of the air-filled space behind the eardrum (a middle ear infection)."
+        },
+        {
+            q: "🩸 In which condition does the pancreas produce little to no insulin?",
+            options: ["Type 1 Diabetes", "Type 2 Diabetes", "Hypothyroidism", "Hyperthyroidism"],
+            a: 0,
+            exp: "In Type 1 Diabetes Mellitus, the pancreas produces little to no insulin."
+        },
+        {
+            q: "🩸 Which condition occurs when the body becomes resistant to insulin or doesn't make enough to maintain normal glucose levels?",
+            options: ["Type 1 Diabetes", "Type 2 Diabetes", "Hypothyroidism", "Melanoma"],
+            a: 1,
+            exp: "In Type 2 Diabetes Mellitus, the body becomes resistant to insulin or doesn't make enough to maintain normal glucose levels."
+        },
+        {
+            q: "🩸 What do we call the condition where the thyroid gland produces too little of its specific hormones?",
+            options: ["Hyperthyroidism", "Hypothyroidism", "Type 1 Diabetes", "Atrophy"],
+            a: 1,
+            exp: "Hypothyroidism is a condition where the thyroid gland produces too little of its specific hormones, slowing down the body's metabolism."
+        },
+        {
+            q: "🛡️ The most serious type of skin cancer, which develops in the cells that produce melanin, is called:",
+            options: ["Melanoma", "Eczema", "Psoriasis", "Leukemia"],
+            a: 0,
+            exp: "Melanoma is the most serious type of skin cancer, developing in the cells (melanocytes) that produce melanin."
+        },
+        {
+            q: "🛡️ What common integumentary condition makes the skin red, inflamed, and highly itchy?",
+            options: ["Eczema", "Psoriasis", "Melanoma", "Cataracts"],
+            a: 0,
+            exp: "Eczema (Atopic Dermatitis) is a common condition that makes the skin red, inflamed, and highly itchy."
+        },
+        {
+            q: "🛡️ Which immune disease causes cells to build up rapidly on the surface of the skin, forming scaly, dry patches?",
+            options: ["Psoriasis", "Eczema", "Melanoma", "Tendonitis"],
+            a: 0,
+            exp: "Psoriasis is an immune disease that causes cells to build up rapidly on the surface of the skin, forming scaly, dry patches."
+        }
+    ];
+
+    let shuffledQuestions = [];
+    let currentQIndex = 0;
+    let score = 0;
+    let maxQuestions = quizData.length;
+
+    const quizContainer = document.getElementById('quiz-container');
+    const resultContainer = document.getElementById('result-container');
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options-container');
+    const progressText = document.getElementById('progress-text');
+    const currentScoreDisplay = document.getElementById('current-score');
+    
+    const feedbackArea = document.getElementById('feedback-area');
+    const feedbackTitle = document.getElementById('feedback-title');
+    const feedbackText = document.getElementById('feedback-text');
+    const nextBtn = document.getElementById('next-btn');
+
+    function shuffleArray(array) {
+        const arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
+    function initQuiz() {
+        shuffledQuestions = shuffleArray(quizData);
+        currentQIndex = 0;
+        score = 0;
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        feedbackArea.className = '';
+        nextBtn.style.display = 'none';
+        optionsContainer.innerHTML = '';
+
+        if (currentQIndex >= maxQuestions) {
+            endTest();
+            return;
+        }
+
+        const qData = shuffledQuestions[currentQIndex];
+        
+        progressText.innerText = `Question ${currentQIndex + 1} of ${maxQuestions}`;
+        questionText.innerText = qData.q;
+
+        qData.options.forEach((optText, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = optText;
+            btn.onclick = () => selectAnswer(i, btn);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function selectAnswer(selectedIndex, btnElement) {
+        const qData = shuffledQuestions[currentQIndex];
+        const correctIndex = qData.a;
+        const isCorrect = (selectedIndex === correctIndex);
+
+        const allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach((btn, i) => {
+            btn.disabled = true;
+            if (i === correctIndex) btn.classList.add('correct');
+        });
+
+        if (isCorrect) {
+            score++;
+            currentScoreDisplay.innerText = score;
+            feedbackTitle.innerText = "Great Job!";
+            feedbackArea.className = "show-correct";
+        } else {
+            btnElement.classList.add('wrong');
+            feedbackTitle.innerText = "Not quite!";
+            feedbackArea.className = "show-wrong";
+        }
+
+        feedbackText.innerText = qData.exp;
+        nextBtn.style.display = 'block';
+    }
+
+    function loadNextQuestion() {
+        currentQIndex++;
+        renderQuestion();
+    }
+
+    function endTest() {
+        quizContainer.classList.add('hidden');
+        document.getElementById('score-board').classList.add('hidden');
+        resultContainer.classList.remove('hidden');
+
+        document.getElementById('final-score-display').innerText = `${score} / ${currentQIndex}`;
+        
+        let percentage = currentQIndex === 0 ? 0 : Math.round((score / currentQIndex) * 100);
+        
+        let msg = "";
+        if (percentage >= 90) msg = "Super Star! 🌟 You know your body systems perfectly!";
+        else if (percentage >= 70) msg = "Awesome work! 👍 You are well on your way to being a great Disease Detective.";
+        else msg = "Good try! 💪 Keep practicing these definitions and you'll get them next time.";
+
+        document.getElementById('final-message').innerText = `${msg} (${percentage}%)`;
+    }
+
+    window.onload = initQuiz;
+</script>
+
+</body>
+</html>
